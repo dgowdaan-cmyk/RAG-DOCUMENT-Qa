@@ -1,0 +1,61 @@
+Retrieval-Augmented Generation (RAG): An Overview
+
+RAG is a technique that combines information retrieval with text generation
+to produce answers that are grounded in a specific set of documents, rather
+than relying solely on what a language model memorized during training.
+
+Why RAG matters:
+Large language models can be confidently wrong (a failure mode called
+hallucination), and their training data has a fixed cutoff date. RAG
+addresses both problems by retrieving relevant, up-to-date passages from an
+external knowledge source at query time and feeding them to the model as
+context before it generates an answer.
+
+The RAG pipeline has two main stages:
+
+1. Indexing (offline, done once per document set)
+   - Load raw documents (PDF, text, HTML, etc.)
+   - Split them into smaller overlapping chunks, since embedding models and
+     LLM context windows have size limits, and smaller chunks improve
+     retrieval precision.
+   - Convert each chunk into a dense vector embedding using an embedding
+     model. Semantically similar text produces vectors that are close
+     together in vector space.
+   - Store the vectors in a vector database or index (e.g. FAISS, Chroma,
+     Pinecone, Weaviate) for fast nearest-neighbor search.
+
+2. Retrieval + Generation (online, per user query)
+   - Embed the user's question with the same embedding model.
+   - Search the vector index for the top-k chunks most similar to the
+     question (usually via cosine similarity or inner product).
+   - Insert those chunks into a prompt as context, along with the original
+     question.
+   - Send the prompt to an LLM, which generates an answer grounded in the
+     retrieved context rather than its own possibly outdated or incomplete
+     internal knowledge.
+
+Key design choices in a RAG system:
+- Chunk size and overlap: smaller chunks retrieve more precisely but lose
+  surrounding context; overlap helps preserve continuity across chunk
+  boundaries.
+- Choice of embedding model: determines retrieval quality and cost. Smaller
+  models (e.g. bge-small, MiniLM) are fast and cheap; larger models can be
+  more accurate but slower and costlier.
+- Number of retrieved chunks (k): too few risks missing relevant
+  information; too many adds noise and increases token cost.
+- Vector index type: exact search (e.g. FAISS IndexFlat) is simple and
+  accurate for small-to-medium datasets; approximate methods (HNSW, IVF)
+  scale better for millions of vectors at some accuracy cost.
+
+Common RAG use cases:
+- Document question-answering over internal company knowledge bases
+- Customer support chatbots grounded in product documentation
+- Legal or medical research assistants that must cite source material
+- Coding assistants that retrieve relevant code or API documentation
+
+RAG vs. fine-tuning:
+Fine-tuning bakes new knowledge into a model's weights, which is expensive
+to update and doesn't easily support citing sources. RAG keeps the model
+frozen and instead updates the external knowledge source, making it far
+cheaper to keep information current and easier to trace an answer back to
+its source document.

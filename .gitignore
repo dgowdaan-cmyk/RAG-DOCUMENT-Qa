@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+index_store/
+*.faiss
+*.pkl
+.streamlit/secrets.toml
+.env
+.DS_Store
